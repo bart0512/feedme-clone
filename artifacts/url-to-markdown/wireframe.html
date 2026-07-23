@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>URL → Markdown — wireframe prototype</title>
+<style>
+  :root{
+    --paper:#faf9f5;
+    --surface:#ffffff;
+    --surface-sunken:#f1efe8;
+    --ink:#1b1a17;
+    --ink-soft:#5b564c;
+    --ink-faint:#8a8577;
+    --line:#e6e1d6;
+    --accent:#1f6f5c;
+    --accent-strong:#154f41;
+    --accent-ink:#ffffff;
+    --accent-wash:#e4f0ec;
+    --danger:#b3261e;
+    --danger-wash:#f8e9e8;
+    --focus:#1f6f5c;
+    --shadow:0 1px 2px rgba(27,26,23,.04), 0 8px 24px rgba(27,26,23,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#15171a;
+      --surface:#1d2024;
+      --surface-sunken:#181a1d;
+      --ink:#ece9e4;
+      --ink-soft:#9d9a92;
+      --ink-faint:#6c6a63;
+      --line:#2b2e33;
+      --accent:#5fcdaf;
+      --accent-strong:#7fdac0;
+      --accent-ink:#0c1412;
+      --accent-wash:#16302a;
+      --danger:#ff8478;
+      --danger-wash:#3a1f1d;
+      --focus:#5fcdaf;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#15171a;
+    --surface:#1d2024;
+    --surface-sunken:#181a1d;
+    --ink:#ece9e4;
+    --ink-soft:#9d9a92;
+    --ink-faint:#6c6a63;
+    --line:#2b2e33;
+    --accent:#5fcdaf;
+    --accent-strong:#7fdac0;
+    --accent-ink:#0c1412;
+    --accent-wash:#16302a;
+    --danger:#ff8478;
+    --danger-wash:#3a1f1d;
+    --focus:#5fcdaf;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 28px rgba(0,0,0,.35);
+  }
+  :root[data-theme="light"]{
+    --paper:#faf9f5;
+    --surface:#ffffff;
+    --surface-sunken:#f1efe8;
+    --ink:#1b1a17;
+    --ink-soft:#5b564c;
+    --ink-faint:#8a8577;
+    --line:#e6e1d6;
+    --accent:#1f6f5c;
+    --accent-strong:#154f41;
+    --accent-ink:#ffffff;
+    --accent-wash:#e4f0ec;
+    --danger:#b3261e;
+    --danger-wash:#f8e9e8;
+    --focus:#1f6f5c;
+    --shadow:0 1px 2px rgba(27,26,23,.04), 0 8px 24px rgba(27,26,23,.06);
+  }
+
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system, "Segoe UI", "Pretendard Variable", "Malgun Gothic", system-ui, sans-serif;
+    font-size:14px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{
+    font-family:ui-monospace, "Cascadia Code", "SF Mono", Consolas, "D2Coding", monospace;
+  }
+  a{ color:var(--accent); }
+  button{ font-family:inherit; }
+  ::selection{ background:var(--accent-wash); }
+  :focus-visible{
+    outline:2px solid var(--focus);
+    outline-offset:2px;
+  }
+
+  .app{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    min-height:100vh;
+  }
+  @media (max-width:860px){
+    .app{ grid-template-columns:1fr; }
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    border-right:1px solid var(--line);
+    padding:24px 22px 28px;
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+    min-width:0;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .brand-mark{
+    display:flex;
+    align-items:center;
+    gap:9px;
+  }
+  .brand-mark .glyph{
+    width:26px; height:26px;
+    border-radius:7px;
+    background:var(--accent);
+    color:var(--accent-ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:ui-monospace, Consolas, monospace;
+    font-weight:700;
+    font-size:13px;
+    flex-shrink:0;
+  }
+  .brand-mark .title{
+    font-weight:650;
+    font-size:15.5px;
+    letter-spacing:-0.01em;
+  }
+  .brand-mark .title .to{
+    color:var(--ink-faint);
+    font-weight:500;
+    margin:0 2px;
+  }
+
+  .theme-toggle{
+    width:34px; height:34px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--ink-soft);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .theme-toggle:hover{ border-color:var(--ink-faint); color:var(--ink); }
+  .theme-toggle svg{ width:16px; height:16px; }
+
+  .field-label{
+    font-size:11px;
+    font-weight:650;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin:0 0 8px;
+  }
+
+  .url-row{
+    display:flex;
+    gap:8px;
+  }
+  .url-input{
+    flex:1;
+    min-width:0;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:9px 11px;
+    color:var(--ink);
+    font-size:13px;
+    font-family:ui-monospace, Consolas, monospace;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .url-input::placeholder{ color:var(--ink-faint); font-family:inherit; }
+  .url-input:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-wash); outline:none; }
+
+  .icon-btn{
+    width:36px; height:36px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--ink-soft);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .icon-btn:hover{ border-color:var(--ink-faint); color:var(--ink); }
+  .icon-btn svg{ width:15px; height:15px; }
+
+  .btn{
+    appearance:none;
+    border:none;
+    border-radius:9px;
+    padding:9px 14px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    transition:background .15s ease, border-color .15s ease, color .15s ease, transform .05s ease;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{
+    background:var(--accent);
+    color:var(--accent-ink);
+    width:100%;
+  }
+  .btn-primary:hover{ background:var(--accent-strong); }
+  .btn-primary:disabled{
+    background:var(--ink-faint);
+    cursor:not-allowed;
+  }
+  .btn-ghost{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+  }
+  .btn-ghost:hover{ border-color:var(--ink-faint); color:var(--ink); }
+
+  .examples{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .example-chip{
+    border:1px dashed var(--line);
+    background:transparent;
+    color:var(--ink-faint);
+    border-radius:100px;
+    padding:4px 10px;
+    font-size:11.5px;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .example-chip:hover{ border-color:var(--ink-faint); color:var(--ink-soft); }
+
+  .divider{
+    height:1px;
+    background:var(--line);
+    border:none;
+    margin:0;
+  }
+
+  .prompt-chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .chip{
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--ink-soft);
+    border-radius:100px;
+    padding:6px 12px;
+    font-size:12.5px;
+    font-weight:550;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .chip:hover{ border-color:var(--ink-faint); }
+  .chip[aria-pressed="true"]{
+    background:var(--accent-wash);
+    border-color:var(--accent);
+    color:var(--accent-strong);
+  }
+  :root[data-theme="dark"] .chip[aria-pressed="true"]{ color:var(--accent); }
+  @media (prefers-color-scheme: dark){ .chip[aria-pressed="true"]{ color:var(--accent); } }
+
+  .custom-prompt{
+    display:none;
+    width:100%;
+    resize:vertical;
+    min-height:64px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:9px 11px;
+    color:var(--ink);
+    font-size:13px;
+    font-family:inherit;
+    margin-top:8px;
+  }
+  .custom-prompt:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-wash); outline:none; }
+  .custom-prompt.visible{ display:block; }
+  .prompt-hint{
+    font-size:11.5px;
+    color:var(--ink-faint);
+    margin:6px 2px 0;
+  }
+
+  .export-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+  .export-grid .btn-ghost{ font-size:12.5px; padding:8px 10px; }
+  .export-grid .btn-ghost svg{ width:13px; height:13px; }
+
+  .sidebar-footer{
+    margin-top:auto;
+    font-size:11.5px;
+    color:var(--ink-faint);
+    padding-top:4px;
+  }
+
+  /* ---------- Main pane ---------- */
+  .main{
+    padding:36px 44px 60px;
+    max-width:760px;
+    width:100%;
+  }
+  @media (max-width:860px){
+    .main{ padding:28px 20px 48px; }
+  }
+
+  .state{ display:none; }
+  .state.active{ display:block; }
+
+  .empty-state{
+    margin-top:14vh;
+    max-width:420px;
+  }
+  .empty-state .kicker{
+    font-size:11px;
+    font-weight:650;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 10px;
+  }
+  .empty-state h1{
+    font-size:26px;
+    font-weight:650;
+    letter-spacing:-0.02em;
+    line-height:1.25;
+    text-wrap:balance;
+    margin:0 0 10px;
+  }
+  .empty-state p{
+    color:var(--ink-soft);
+    margin:0;
+    max-width:38ch;
+  }
+
+  .loading-state{
+    margin-top:6vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    color:var(--ink-soft);
+    font-size:13px;
+  }
+  .spinner{
+    width:26px; height:26px;
+    border-radius:50%;
+    border:2.5px solid var(--line);
+    border-top-color:var(--accent);
+    animation:spin .7s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .spinner{ animation-duration:1.6s; }
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .error-card{
+    margin-top:6vh;
+    border:1px solid var(--danger);
+    background:var(--danger-wash);
+    border-radius:12px;
+    padding:20px 22px;
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+  }
+  .error-card svg{ width:20px; height:20px; color:var(--danger); flex-shrink:0; margin-top:1px; }
+  .error-card h2{ font-size:14.5px; margin:0 0 4px; font-weight:650; }
+  .error-card p{ margin:0; color:var(--ink-soft); font-size:13px; }
+
+  .result-header{
+    padding-bottom:18px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:22px;
+  }
+  .result-header .status-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .status-dot{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent);
+  }
+  .status-row span{
+    font-size:11px;
+    font-weight:650;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .result-header h1{
+    font-size:24px;
+    font-weight:650;
+    letter-spacing:-0.02em;
+    line-height:1.3;
+    text-wrap:balance;
+    margin:0 0 8px;
+  }
+  .result-meta{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .result-meta .dot{ color:var(--ink-faint); }
+  .result-meta .source-url{ color:var(--ink-faint); }
+  .result-meta.no-author .author,
+  .result-meta.no-author .dot{ display:none; }
+
+  .md-doc{
+    font-size:14.5px;
+    line-height:1.75;
+    color:var(--ink);
+  }
+  .md-doc h2{
+    font-size:17px;
+    font-weight:650;
+    letter-spacing:-0.01em;
+    margin:28px 0 10px;
+  }
+  .md-doc h2:first-child{ margin-top:0; }
+  .md-doc p{ margin:0 0 14px; }
+  .md-doc strong{ font-weight:650; }
+  .md-doc a{ text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:2px; }
+  .md-doc blockquote{
+    margin:16px 0;
+    padding:2px 0 2px 16px;
+    border-left:2.5px solid var(--accent);
+    color:var(--ink-soft);
+    font-style:italic;
+  }
+  .md-doc ul, .md-doc ol{ margin:0 0 14px; padding-left:22px; }
+  .md-doc li{ margin-bottom:5px; }
+  .md-doc code{
+    font-family:ui-monospace, Consolas, monospace;
+    background:var(--surface-sunken);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:1.5px 5px;
+    font-size:.9em;
+  }
+  .md-doc pre{
+    background:var(--surface-sunken);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:14px 16px;
+    overflow-x:auto;
+    margin:0 0 16px;
+  }
+  .md-doc pre code{ background:none; border:none; padding:0; }
+
+  .prompt-preview{
+    margin-top:26px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .prompt-preview.empty{ display:none; }
+  .prompt-preview .head{
+    background:var(--surface-sunken);
+    padding:7px 12px;
+    font-size:11px;
+    font-weight:650;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    border-bottom:1px solid var(--line);
+  }
+  .prompt-preview .body{
+    padding:11px 14px;
+    font-size:13px;
+    color:var(--accent-strong);
+    font-family:ui-monospace, Consolas, monospace;
+  }
+  :root[data-theme="dark"] .prompt-preview .body{ color:var(--accent); }
+  @media (prefers-color-scheme: dark){ .prompt-preview .body{ color:var(--accent); } }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:26px;
+    transform:translateX(-50%) translateY(12px);
+    background:var(--ink);
+    color:var(--paper);
+    padding:10px 18px;
+    border-radius:100px;
+    font-size:13px;
+    font-weight:550;
+    box-shadow:var(--shadow);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease;
+    z-index:50;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .toast svg{ width:14px; height:14px; flex-shrink:0; }
+  .toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <span class="glyph">.md</span>
+        <span class="title">URL<span class="to">→</span>Markdown</span>
+      </div>
+      <button class="theme-toggle" id="themeToggle" aria-label="다크모드 전환" title="다크모드 전환">
+        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+      </button>
+    </div>
+
+    <div>
+      <p class="field-label">웹페이지 URL</p>
+      <div class="url-row">
+        <input type="text" class="url-input" id="urlInput" placeholder="https://example.com/article" autocomplete="off" />
+        <button class="icon-btn" id="clearBtn" aria-label="지우기" title="지우기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="examples" style="margin-top:9px;">
+        <button class="example-chip" data-demo="author">예시: 저자 있음</button>
+        <button class="example-chip" data-demo="noauthor">예시: 저자 없음</button>
+        <button class="example-chip" data-demo="error">예시: 실패</button>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="convertBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M4 17V7a2 2 0 0 1 2-2h8l6 6v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 5v6h6"/></svg>
+      변환
+    </button>
+
+    <hr class="divider" />
+
+    <div>
+      <p class="field-label">프롬프트</p>
+      <div class="prompt-chips" id="promptChips">
+        <button class="chip" data-preset="요약해줘" aria-pressed="false">요약해줘</button>
+        <button class="chip" data-preset="한국어로 번역해줘" aria-pressed="false">한국어로 번역해줘</button>
+        <button class="chip" data-preset="쉽게 설명해줘" aria-pressed="false">쉽게 설명해줘</button>
+        <button class="chip" data-preset="__custom__" aria-pressed="false">직접 입력</button>
+      </div>
+      <textarea class="custom-prompt" id="customPrompt" placeholder="원하는 프롬프트를 입력하세요"></textarea>
+      <p class="prompt-hint">내보낼 때 Markdown 앞에 붙습니다. 직접 입력한 내용은 저장되지 않습니다.</p>
+    </div>
+
+    <hr class="divider" />
+
+    <div>
+      <p class="field-label">내보내기</p>
+      <div class="export-grid">
+        <button class="btn btn-ghost" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          복사하기
+        </button>
+        <button class="btn btn-ghost" id="downloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 19h16"/></svg>
+          .md 다운로드
+        </button>
+        <button class="btn btn-ghost" id="chatgptBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          ChatGPT로 열기
+        </button>
+        <button class="btn btn-ghost" id="claudeBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          Claude로 열기
+        </button>
+      </div>
+    </div>
+
+    <p class="sidebar-footer">프로토타입 · spec.md S1–S11 기준 시각화</p>
+  </aside>
+
+  <main class="main">
+    <!-- Empty / initial state -->
+    <section class="state active" id="stateEmpty">
+      <div class="empty-state">
+        <p class="kicker">시작하기</p>
+        <h1>URL 하나로, LLM에 바로 넣을 수 있는 Markdown을</h1>
+        <p>왼쪽에 웹페이지 주소를 붙여넣고 변환을 누르세요. 광고와 내비게이션을 걷어낸 본문만 남습니다.</p>
+      </div>
+    </section>
+
+    <!-- Loading state -->
+    <section class="state" id="stateLoading">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>본문을 추출해 Markdown으로 변환하는 중...</p>
+      </div>
+    </section>
+
+    <!-- Error state -->
+    <section class="state" id="stateError">
+      <div class="error-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div>
+          <h2>변환에 실패했습니다</h2>
+          <p>URL을 확인하고 다시 시도해주세요.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result state -->
+    <section class="state" id="stateResult">
+      <div class="result-header">
+        <div class="status-row">
+          <span class="status-dot"></span>
+          <span>변환 완료</span>
+        </div>
+        <h1 id="resultTitle">재택근무 3년, 우리가 놓친 것들</h1>
+        <div class="result-meta" id="resultMeta">
+          <span class="author">김도윤</span>
+          <span class="dot">·</span>
+          <span class="source-url" id="resultUrl">example.com/columns/remote-work-3-years</span>
+        </div>
+      </div>
+
+      <article class="md-doc" id="mdDoc">
+        <h2>사무실이 사라진 자리</h2>
+        <p>2020년 봄, 대부분의 팀에게 재택근무는 <strong>임시방편</strong>이었다. 3년이 지난 지금, 그 임시방편은 조직 구조 자체를 바꿔놓았다. 문제는 우리가 그 변화의 속도만 좇느라 <em>무엇을 잃었는지</em>는 제대로 세어보지 않았다는 점이다.</p>
+
+        <blockquote>“효율은 측정했지만, 우연한 대화가 사라진 자리는 아무도 측정하지 않았다.” — 팀 리드 인터뷰 중</blockquote>
+
+        <p>실제로 여러 팀을 관찰한 결과, 다음 세 가지가 반복적으로 나타났다.</p>
+        <ul>
+          <li>신입 온보딩 기간이 평균 <code>1.4배</code> 길어짐</li>
+          <li>비공식 채널을 통한 문제 해결 빈도 감소</li>
+          <li>회의 시간은 늘었지만 회의당 결정 사항은 줄어듦</li>
+        </ul>
+
+        <h2>그래서 무엇을 다시 놓아야 하는가</h2>
+        <p>정답은 사무실로의 복귀가 아니다. <a href="#">과거 조사</a>에 따르면 완전 출근으로 돌아간 팀의 만족도가 오히려 더 낮았다. 대신 필요한 것은 “의도적 마주침”을 설계하는 일이다.</p>
+        <ol>
+          <li>분기에 한 번, 목적이 분명한 오프사이트</li>
+          <li>비동기 기본, 단 결정이 필요한 순간엔 동기 채널로 전환</li>
+          <li>신입 온보딩만큼은 첫 4주 대면 병행</li>
+        </ol>
+        <p>재택근무는 되돌릴 흐름이 아니다. 다만 그 대가를 눈감아온 3년이었다는 것만은, 이제라도 인정할 때다.</p>
+      </article>
+
+      <div class="prompt-preview empty" id="promptPreview">
+        <div class="head">내보낼 때 앞에 붙는 프롬프트</div>
+        <div class="body" id="promptPreviewBody"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+  <span id="toastText">복사됨</span>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var mql = window.matchMedia('(prefers-color-scheme: dark)');
+  var sun = document.getElementById('themeIconSun');
+  var moon = document.getElementById('themeIconMoon');
+
+  function syncIcons(){
+    var dark = root.getAttribute('data-theme')
+      ? root.getAttribute('data-theme') === 'dark'
+      : mql.matches;
+    sun.style.display = dark ? 'none' : '';
+    moon.style.display = dark ? '' : 'none';
+  }
+  syncIcons();
+  mql.addEventListener('change', syncIcons);
+
+  document.getElementById('themeToggle').addEventListener('click', function(){
+    var current = root.getAttribute('data-theme') ? root.getAttribute('data-theme') === 'dark' : mql.matches;
+    root.setAttribute('data-theme', current ? 'light' : 'dark');
+    syncIcons();
+  });
+
+  // ---- state machine ----
+  var states = {
+    empty: document.getElementById('stateEmpty'),
+    loading: document.getElementById('stateLoading'),
+    error: document.getElementById('stateError'),
+    result: document.getElementById('stateResult')
+  };
+  function showState(name){
+    Object.keys(states).forEach(function(k){ states[k].classList.toggle('active', k === name); });
+  }
+
+  var samples = {
+    author: {
+      title: '재택근무 3년, 우리가 놓친 것들',
+      author: '김도윤',
+      url: 'example.com/columns/remote-work-3-years',
+      urlValue: 'https://example.com/columns/remote-work-3-years',
+      html: document.getElementById('mdDoc').innerHTML,
+      md: [
+        '## 사무실이 사라진 자리',
+        '',
+        '2020년 봄, 대부분의 팀에게 재택근무는 **임시방편**이었다. 3년이 지난 지금, 그 임시방편은 조직 구조 자체를 바꿔놓았다. 문제는 우리가 그 변화의 속도만 좇느라 *무엇을 잃었는지*는 제대로 세어보지 않았다는 점이다.',
+        '',
+        '> "효율은 측정했지만, 우연한 대화가 사라진 자리는 아무도 측정하지 않았다." — 팀 리드 인터뷰 중',
+        '',
+        '실제로 여러 팀을 관찰한 결과, 다음 세 가지가 반복적으로 나타났다.',
+        '',
+        '- 신입 온보딩 기간이 평균 `1.4배` 길어짐',
+        '- 비공식 채널을 통한 문제 해결 빈도 감소',
+        '- 회의 시간은 늘었지만 회의당 결정 사항은 줄어듦',
+        '',
+        '## 그래서 무엇을 다시 놓아야 하는가',
+        '',
+        '정답은 사무실로의 복귀가 아니다. [과거 조사](#)에 따르면 완전 출근으로 돌아간 팀의 만족도가 오히려 더 낮았다. 대신 필요한 것은 "의도적 마주침"을 설계하는 일이다.',
+        '',
+        '1. 분기에 한 번, 목적이 분명한 오프사이트',
+        '2. 비동기 기본, 단 결정이 필요한 순간엔 동기 채널로 전환',
+        '3. 신입 온보딩만큼은 첫 4주 대면 병행',
+        '',
+        '재택근무는 되돌릴 흐름이 아니다. 다만 그 대가를 눈감아온 3년이었다는 것만은, 이제라도 인정할 때다.'
+      ].join('\n')
+    },
+    noauthor: {
+      title: 'HTTP 상태 코드 완전 정리',
+      author: null,
+      url: 'devnotes.io/wiki/http-status-codes',
+      urlValue: 'https://devnotes.io/wiki/http-status-codes',
+      html:
+        '<h2>2xx — 성공</h2>' +
+        '<p>요청이 정상적으로 처리되었음을 뜻한다. 가장 흔한 코드는 <code>200 OK</code>이며, 리소스가 새로 생성된 경우엔 <code>201 Created</code>를 반환한다.</p>' +
+        '<h2>4xx — 클라이언트 오류</h2>' +
+        '<p>요청 자체에 문제가 있을 때 사용한다.</p>' +
+        '<ul><li><code>400 Bad Request</code> — 요청 형식이 잘못됨</li><li><code>401 Unauthorized</code> — 인증 필요</li><li><code>404 Not Found</code> — 리소스 없음</li></ul>' +
+        '<h2>5xx — 서버 오류</h2>' +
+        '<p>서버 쪽 문제로 요청을 처리하지 못했을 때 반환한다. 대표적으로 <code>500 Internal Server Error</code>가 있다.</p>',
+      md: [
+        '## 2xx — 성공',
+        '',
+        '요청이 정상적으로 처리되었음을 뜻한다. 가장 흔한 코드는 `200 OK`이며, 리소스가 새로 생성된 경우엔 `201 Created`를 반환한다.',
+        '',
+        '## 4xx — 클라이언트 오류',
+        '',
+        '요청 자체에 문제가 있을 때 사용한다.',
+        '',
+        '- `400 Bad Request` — 요청 형식이 잘못됨',
+        '- `401 Unauthorized` — 인증 필요',
+        '- `404 Not Found` — 리소스 없음',
+        '',
+        '## 5xx — 서버 오류',
+        '',
+        '서버 쪽 문제로 요청을 처리하지 못했을 때 반환한다. 대표적으로 `500 Internal Server Error`가 있다.'
+      ].join('\n')
+    }
+  };
+
+  var currentSample = samples.author;
+  var urlInput = document.getElementById('urlInput');
+  var clearBtn = document.getElementById('clearBtn');
+  var convertBtn = document.getElementById('convertBtn');
+  var resultTitle = document.getElementById('resultTitle');
+  var resultMeta = document.getElementById('resultMeta');
+  var resultUrl = document.getElementById('resultUrl');
+  var mdDoc = document.getElementById('mdDoc');
+  var hasResult = false;
+
+  function renderSample(sample){
+    currentSample = sample;
+    resultTitle.textContent = sample.title;
+    resultUrl.textContent = sample.url;
+    resultMeta.querySelector('.author').textContent = sample.author || '';
+    resultMeta.classList.toggle('no-author', !sample.author);
+    mdDoc.innerHTML = sample.html;
+    hasResult = true;
+  }
+
+  function runConvert(kind){
+    convertBtn.disabled = true;
+    showState('loading');
+    window.setTimeout(function(){
+      convertBtn.disabled = false;
+      if (kind === 'error'){
+        showState('error');
+        return;
+      }
+      renderSample(samples[kind] || samples.author);
+      showState('result');
+    }, 900);
+  }
+
+  document.querySelectorAll('[data-demo]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var kind = btn.getAttribute('data-demo');
+      var demoUrl = kind === 'error'
+        ? 'https://not-a-real-page.example/404'
+        : samples[kind].urlValue;
+      urlInput.value = demoUrl;
+      runConvert(kind);
+    });
+  });
+
+  convertBtn.addEventListener('click', function(){
+    if (!urlInput.value.trim()){
+      urlInput.focus();
+      return;
+    }
+    runConvert(currentSample === samples.noauthor ? 'noauthor' : 'author');
+  });
+
+  clearBtn.addEventListener('click', function(){
+    urlInput.value = '';
+    urlInput.focus();
+    // S5: 입력창만 초기화, 이미 표시된 결과는 유지
+  });
+
+  // ---- prompt chips ----
+  var selectedPreset = null; // null | preset string | '__custom__'
+  var customPromptEl = document.getElementById('customPrompt');
+  var promptPreview = document.getElementById('promptPreview');
+  var promptPreviewBody = document.getElementById('promptPreviewBody');
+
+  function activePromptText(){
+    if (selectedPreset === '__custom__') return customPromptEl.value.trim();
+    return selectedPreset || '';
+  }
+
+  function updatePromptPreview(){
+    var text = activePromptText();
+    if (text){
+      promptPreview.classList.remove('empty');
+      promptPreviewBody.textContent = text;
+    } else {
+      promptPreview.classList.add('empty');
+    }
+  }
+
+  document.querySelectorAll('#promptChips .chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      var preset = chip.getAttribute('data-preset');
+      var willSelect = selectedPreset !== preset;
+      selectedPreset = willSelect ? preset : null;
+      document.querySelectorAll('#promptChips .chip').forEach(function(c){
+        c.setAttribute('aria-pressed', c === chip && willSelect ? 'true' : 'false');
+      });
+      customPromptEl.classList.toggle('visible', selectedPreset === '__custom__');
+      if (selectedPreset === '__custom__') customPromptEl.focus();
+      updatePromptPreview();
+    });
+  });
+  customPromptEl.addEventListener('input', updatePromptPreview);
+
+  // ---- export actions ----
+  var toast = document.getElementById('toast');
+  var toastText = document.getElementById('toastText');
+  var toastTimer = null;
+  function showToast(msg){
+    toastText.textContent = msg;
+    toast.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+
+  function fullMarkdown(){
+    var prompt = activePromptText();
+    return prompt ? prompt + '\n\n' + currentSample.md : currentSample.md;
+  }
+
+  function requireResult(){
+    if (!hasResult){ showToast('먼저 URL을 변환해주세요'); return false; }
+    return true;
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    if (!requireResult()) return;
+    var text = fullMarkdown();
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ showToast('복사됨'); }).catch(function(){ showToast('복사됨'); });
+    } else {
+      showToast('복사됨');
+    }
+  });
+
+  document.getElementById('downloadBtn').addEventListener('click', function(){
+    if (!requireResult()) return;
+    var text = fullMarkdown();
+    var blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var slug = currentSample.title.replace(/[^\w가-힣]+/g, '-').replace(/^-+|-+$/g, '') || 'converted';
+    a.href = url;
+    a.download = slug + '.md';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('.md 파일 다운로드됨');
+  });
+
+  function openWith(label, href){
+    if (!requireResult()) return;
+    var text = fullMarkdown();
+    var proceed = function(){
+      window.open(href, '_blank', 'noopener');
+      showToast(label + ' 열림 · 클립보드에 복사됨');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(proceed).catch(proceed);
+    } else {
+      proceed();
+    }
+  }
+
+  document.getElementById('chatgptBtn').addEventListener('click', function(){
+    openWith('ChatGPT', 'https://chatgpt.com/');
+  });
+  document.getElementById('claudeBtn').addEventListener('click', function(){
+    openWith('Claude', 'https://claude.ai/new');
+  });
+})();
+</script>
+</body>
+</html>
